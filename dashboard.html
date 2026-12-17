@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STI Payment Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(180deg,#e6f2ec 0,#f3f5f9 260px);margin:0;padding:0 12px 24px;color:#1b2430}
+.w{max-width:900px;margin:auto}
+.hero{background:linear-gradient(135deg,#0f5132,#1a6b4a 55%,#2e8b63);color:#fff;margin:0 -12px 14px;padding:20px 16px;text-align:center;border-radius:0 0 22px 22px;box-shadow:0 6px 18px #0f513255}
+.hero .org{font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:.85}.hero .dea{font-size:22px;font-weight:800;margin:4px 0 8px}
+.hero .ttl{display:inline-block;background:#ffffff26;border:1px solid #ffffff40;border-radius:20px;padding:5px 14px;font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+@media(min-width:600px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.t{background:#fff;border-radius:14px;padding:12px;box-shadow:0 2px 10px #1b243014;border:1px solid #e8ecf2;text-align:center}
+.t b{display:block;font-size:26px;color:#1a6b4a}.t span{font-size:12px;color:#667}
+.card{background:#fff;border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:0 2px 10px #1b243014;border:1px solid #e8ecf2}
+.bar{height:10px;background:#e8ecf2;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#1a6b4a,#46b283)}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+input,select,button{padding:10px;border:1px solid #bbb;border-radius:8px;font-size:15px}input{flex:1;min-width:140px}
+button{background:#1a6b4a;color:#fff;border:0}
+.s{padding:10px 4px;border-bottom:1px solid #f0f2f6}
+.s .r{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:5px}.s .r b{overflow-wrap:anywhere}
+.s .r span{white-space:nowrap;color:#667}
+.full .bar i{background:#1a6b4a}.none .bar i{background:#d3d8e0}
+.tag{font-size:11px;background:#e6f2ec;color:#1a6b4a;border-radius:10px;padding:2px 8px;margin-left:6px}
+.er{color:#b3261e}.foot{text-align:center;color:#889;font-size:12px;margin-top:16px}
+</style></head><body><div class="w">
+<div class="hero"><div class="org">Government of the Punjab</div><div class="dea">District Education Authority Hafizabad</div><div class="ttl">STI Payment Dashboard — November 2026</div></div>
+<div class="tiles" id="tiles"></div>
+<div class="card"><div class="ctl"><input id="q" placeholder="School ya EMIS search karen" oninput="draw()"><select id="f" onchange="draw()"><option value="all">Sab</option><option value="pending">Baqi / adhoore</option><option value="full">Mukammal</option><option value="none">Koi entry nahi</option></select><select id="w" onchange="draw()"><option value="">Sab wing</option></select><button onclick="load()">Refresh</button></div>
+<div id="msg"></div><div id="list"></div></div>
+<div class="foot">© District Education Authority Hafizabad</div></div>
+<script>
+const API='https://script.google.com/macros/s/AKfycbw-7xAUmjS0mu3sxqN_yiEJabBG1L_UCfnXWhVIlww387WKGEtHONMl1MUImEw14Lq5-Q/exec';
+let S=[];const $=id=>document.getElementById(id);
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function load(){$('msg').textContent='Load ho raha hai...';
+ fetch(API+'?summary=1&_='+Date.now()).then(r=>r.json()).then(j=>{if(!j.ok)throw new Error(j.error);S=j.summary;$('msg').textContent='';
+  const ws=[...new Set(S.map(x=>x.wing).filter(Boolean))];const cur=$('w').value;$('w').innerHTML='<option value="">Sab wing</option>'+ws.map(w=>'<option>'+esc(w)+'</option>').join('');$('w').value=cur;draw();})
+ .catch(x=>$('msg').innerHTML='<span class=er>'+esc(x.message)+'</span>');}
+function draw(){
+ const T=S.reduce((a,x)=>a+x.total,0),D=S.reduce((a,x)=>a+x.done,0),full=S.filter(x=>x.done>=x.total).length,none=S.filter(x=>x.done==0).length;
+ $('tiles').innerHTML=[[S.length,'Total schools'],[full,'Mukammal schools'],[D+' / '+T,'STI cheque entry'],[Math.round(T?D*100/T:0)+'%','Mukammal']].map(a=>'<div class=t><b>'+a[0]+'</b><span>'+a[1]+'</span></div>').join('');
+ const q=$('q').value.trim().toLowerCase(),f=$('f').value,w=$('w').value;
+ let L=S.filter(x=>(!q||String(x.school).toLowerCase().includes(q)||x.emis.includes(q))&&(!w||x.wing===w)&&(f=='all'||(f=='full'&&x.done>=x.total)||(f=='none'&&x.done==0)||(f=='pending'&&x.done<x.total)));
+ L.sort((a,b)=>(a.done/a.total)-(b.done/b.total)||String(a.school).localeCompare(b.school));
+ $('list').innerHTML=L.length?L.map(x=>{const p=Math.round(x.done*100/x.total);return '<div class="s '+(x.done>=x.total?'full':x.done==0?'none':'')+'"><div class=r><b>'+esc(x.school)+'<span class=tag>'+esc(x.wing)+'</span><br><small style="color:#889;font-weight:400">EMIS '+esc(x.emis)+'</small></b><span>'+x.done+' / '+x.total+'</span></div><div class=bar><i style="width:'+p+'%"></i></div></div>';}).join(''):'<div class=s>Koi school nahi mila.</div>';}
+load();
+</script></body></html>
