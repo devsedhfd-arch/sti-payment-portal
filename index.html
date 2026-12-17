@@ -13,7 +13,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;borde
 <div class="card row"><input id="emis" placeholder="EMIS Code likhen" inputmode="numeric"><button onclick="go()">Data dekhen</button><span id="msg"></span></div>
 <div id="out"></div></div>
 <script>
-const API='PASTE_APPS_SCRIPT_EXEC_URL_HERE';
+const API='https://script.google.com/macros/s/AKfycbzT5mu-LP1kUm0i_KS9apSMA0kzoDuvVwUQhijFh0quXr1gxVQFu4f4GV3gVg3fl-th0A/exec';
 let rows=[];
 const $=id=>document.getElementById(id);
 function go(){const e=$('emis').value.trim();if(!e)return;$('msg').textContent='Load ho raha hai...';
