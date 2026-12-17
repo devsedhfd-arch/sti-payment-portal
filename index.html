@@ -1,35 +1,59 @@
 <!doctype html><html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STI Payment Portal</title>
 <style>
-body{font-family:system-ui,sans-serif;background:#f3f5f9;margin:0;padding:16px;color:#1b2430}
-.w{max-width:1250px;margin:auto}h1{font-size:20px}
-.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px #0001}
-input{padding:9px;border:1px solid #bbb;border-radius:8px;font-size:15px}
-button,label.b{background:#1a6b4a;color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:14px;display:inline-block}
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;background:#f3f5f9;margin:0;padding:12px;color:#1b2430;overflow-x:hidden}
+.w{max-width:640px;margin:auto}h1{font-size:18px;margin:4px 0 12px}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 4px #0001}
+input{padding:10px;border:1px solid #bbb;border-radius:8px;font-size:16px;width:100%;min-width:0}
+button,label.b{background:#1a6b4a;color:#fff;border:0;border-radius:8px;padding:11px 14px;cursor:pointer;font-size:15px;display:inline-block;text-align:center}
 button:disabled{opacity:.5}.ok{color:#1a6b4a;font-weight:600}.er{color:#b3261e}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid #e5e8ee;text-align:left;vertical-align:middle}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row{display:flex;gap:8px;align-items:center}.row input{flex:1}
+.sti{padding:0;overflow:hidden}
+.hd{display:flex;align-items:center;gap:8px;padding:13px 12px;cursor:pointer;font-weight:600}
+.hd .nm{flex:1;overflow-wrap:anywhere}.hd .ar{transition:transform .2s;color:#666}
+.sti.open .ar{transform:rotate(90deg)}
+.bd{display:none;padding:0 12px 12px;border-top:1px solid #e5e8ee}.sti.open .bd{display:block}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #f0f2f6;font-size:14px}
+.kv span:first-child{color:#667;flex:none}.kv span:last-child{text-align:right;overflow-wrap:anywhere}
+.f{margin-top:10px}.f small{display:block;color:#667;margin-bottom:3px}
+.up{margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sub{width:100%;margin-top:6px;padding:14px;font-size:16px}
 </style></head><body><div class="w">
 <h1>STI Payment Portal — November 2026</h1>
-<div class="card row"><input id="emis" placeholder="EMIS Code likhen" inputmode="numeric"><button onclick="go()">Data dekhen</button><span id="msg"></span></div>
+<div class="card row"><input id="emis" placeholder="EMIS Code likhen" inputmode="numeric"><button onclick="go()">Dekhen</button></div>
+<div id="msg" style="margin:0 4px 8px"></div>
 <div id="out"></div></div>
 <script>
 const API='https://script.google.com/macros/s/AKfycbzT5mu-LP1kUm0i_KS9apSMA0kzoDuvVwUQhijFh0quXr1gxVQFu4f4GV3gVg3fl-th0A/exec';
 let rows=[];
 const $=id=>document.getElementById(id);
 function go(){const e=$('emis').value.trim();if(!e)return;$('msg').textContent='Load ho raha hai...';
- fetch(API+'?emis='+encodeURIComponent(e)).then(r=>r.json()).then(j=>{if(!j.ok)throw new Error(j.error);rows=j.rows;$('msg').textContent='';draw();}).catch(x=>$('msg').innerHTML='<span class=er>'+x.message+'</span>');}
+ fetch(API+'?emis='+encodeURIComponent(e)).then(r=>r.json()).then(j=>{if(!j.ok)throw new Error(j.error);rows=j.rows;$('msg').textContent='';draw();}).catch(x=>$('msg').innerHTML='<span class=er>'+esc(x.message)+'</span>');}
+function kv(a,b){return '<div class=kv><span>'+a+'</span><span>'+esc(b)+'</span></div>';}
 function draw(){
  if(!rows.length){$('out').innerHTML='<div class=card>Is EMIS ka koi STI nahi mila.</div>';return;}
- let h='<div class=card><b>'+esc(rows[0].school)+'</b> ('+esc(rows[0].emis)+') — '+rows.length+' STI<br><small>Har STI ka cheque number aur date alag likhen, phir us STI ke aage cheque ki tasveer upload karen.</small></div><div class=card style="overflow:auto"><table><tr><th>#</th><th>Name</th><th>CNIC</th><th>Designation</th><th>Category</th><th>Period</th><th>Stipend</th><th>Cheque No</th><th>Cheque Date</th><th>Upload</th><th>Status</th></tr>';
- rows.forEach((r,i)=>{const s=r.sub||{};h+='<tr><td>'+(i+1)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.cnic)+'</td><td>'+esc(r.desig)+'</td><td>'+esc(r.cat)+'</td><td>'+esc(r.period)+'</td><td>'+Number(r.stipend).toLocaleString()+'</td><td><input id="n'+i+'" size=10 placeholder="Cheque No" value="'+esc(s.checkNo||'')+'"></td><td><input id="d'+i+'" type="date" value="'+esc(String(s.date||'').slice(0,10))+'"></td><td><label class=b>Upload<input type=file accept="image/*" hidden onchange="up('+i+',this.files[0]);this.value=\'\'"></label></td><td id="s'+i+'">'+st(r.sub)+'</td></tr>';});
- $('out').innerHTML=h+'</table></div>';}
-function st(s){return s?'<span class=ok>✔ '+esc(s.checkNo)+' / '+esc(String(s.date).slice(0,10))+'</span> <a href="'+s.url+'" target=_blank>tasveer</a>':'—';}
+ let h='<div class=card><b>'+esc(rows[0].school)+'</b> ('+esc(rows[0].emis)+') — '+rows.length+' STI<br><small>STI ke naam par tap karen, cheque number/date likhen aur cheque ki tasveer upload karen. Aakhir mein Submit dabayen.</small></div>';
+ rows.forEach((r,i)=>{const s=r.sub||{};
+  h+='<div class="card sti" id="c'+i+'"><div class=hd onclick="tg('+i+')"><span>'+(i+1)+'.</span><span class=nm>'+esc(r.name)+'</span><span id="t'+i+'">'+(r.sub?'<span class=ok>✔</span>':'')+'</span><span class=ar>▶</span></div><div class=bd>'
+  +kv('CNIC',r.cnic)+kv('Designation',r.desig)+kv('Category',r.cat)+kv('Period',r.period)+kv('Stipend',Number(r.stipend).toLocaleString())
+  +'<div class=f><small>Cheque No</small><input id="n'+i+'" placeholder="Cheque No" value="'+esc(s.checkNo||'')+'"></div>'
+  +'<div class=f><small>Cheque Date</small><input id="d'+i+'" type="date" value="'+esc(String(s.date||'').slice(0,10))+'"></div>'
+  +'<div class=up><label class=b>Cheque photo upload<input type=file accept="image/*" hidden onchange="up('+i+',this.files[0]);this.value=\'\'"></label><span id="s'+i+'">'+st(r.sub)+'</span></div></div></div>';});
+ h+='<button class=sub onclick="fin()">Submit</button><div id=fm class=card style="display:none;margin-top:10px"></div>';
+ $('out').innerHTML=h;}
+function tg(i){$('c'+i).classList.toggle('open');}
+function st(s){return s?'<span class=ok>✔ '+esc(s.checkNo)+' / '+esc(String(s.date).slice(0,10))+'</span> <a href="'+esc(s.url)+'" target=_blank>tasveer</a>':'—';}
 function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function fin(){const p=[];rows.forEach((r,i)=>{if(!r.sub)p.push((i+1)+'. '+esc(r.name));});const b=$('fm');b.style.display='block';
+ if(p.length){b.innerHTML='<span class=er>Abhi baqi hain ('+p.length+'):</span><br>'+p.join('<br>');}
+ else b.innerHTML='<span class=ok>✔ Shukriya! Tamam '+rows.length+' STI ka cheque record jama ho gaya.</span>';
+ b.scrollIntoView({behavior:'smooth'});}
 function up(i,f){if(!f)return;const n=$('n'+i).value.trim(),d=$('d'+i).value;
  if(!n||!d){alert('Pehle is STI ka cheque number aur date likhen');return;}
  $('s'+i).textContent='Upload ho raha hai...';
  const img=new Image();img.onload=()=>{const m=1400,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   const b=c.toDataURL('image/jpeg',.8).split(',')[1];
-  fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({sr:rows[i].sr,emis:rows[i].emis,checkNo:n,date:d,img:b})}).then(r=>r.json()).then(j=>{if(!j.ok)throw new Error(j.error);rows[i].sub=j.sub;$('s'+i).innerHTML=st(j.sub);}).catch(x=>$('s'+i).innerHTML='<span class=er>'+esc(x.message)+'</span>');};
+  fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({sr:rows[i].sr,emis:rows[i].emis,checkNo:n,date:d,img:b})}).then(r=>r.json()).then(j=>{if(!j.ok)throw new Error(j.error);rows[i].sub=j.sub;$('s'+i).innerHTML=st(j.sub);$('t'+i).innerHTML='<span class=ok>✔</span>';}).catch(x=>$('s'+i).innerHTML='<span class=er>'+esc(x.message)+'</span>');};
  img.src=URL.createObjectURL(f);}
 </script></body></html>
