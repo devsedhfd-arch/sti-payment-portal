@@ -21,6 +21,11 @@ button{background:#1a6b4a;color:#fff;border:0}
 .s .r span{white-space:nowrap;color:#667}
 .full .bar i{background:#1a6b4a}.none .bar i{background:#d3d8e0}
 .tag{font-size:11px;background:#e6f2ec;color:#1a6b4a;border-radius:10px;padding:2px 8px;margin-left:6px}
+.hd{cursor:pointer}.dt{display:none;margin-top:8px}.s.open .dt{display:block}.s.open{background:#f7fbf9;border-radius:10px;padding:10px 8px}
+.cd{background:#fff;border:1px solid #e8ecf2;border-radius:10px;padding:10px;margin-bottom:8px}
+.kv{font-size:13px;color:#556;margin:4px 0 6px}.kv2{display:flex;gap:16px;margin:6px 0}.kv2 small{display:block;color:#889;font-size:11px}
+.okc{color:#1a6b4a;font-weight:600}.pnd{color:#b3261e;font-weight:600}.ld{color:#889;font-size:13px;padding:6px}
+img.th{width:100%;max-width:340px;border-radius:8px;border:1px solid #dde;display:block;margin-top:6px;background:#f3f5f9}
 .er{color:#b3261e}.foot{text-align:center;color:#889;font-size:12px;margin-top:16px}
 </style></head><body><div class="w">
 <div class="hero"><div class="org">Government of the Punjab</div><div class="dea">District Education Authority Hafizabad</div><div class="ttl">STI Payment Dashboard — November 2026</div></div>
@@ -42,6 +47,18 @@ function draw(){
  const q=$('q').value.trim().toLowerCase(),f=$('f').value,w=$('w').value;
  let L=S.filter(x=>(!q||String(x.school).toLowerCase().includes(q)||x.emis.includes(q))&&(!w||x.wing===w)&&(f=='all'||(f=='full'&&x.done>=x.total)||(f=='none'&&x.done==0)||(f=='pending'&&x.done<x.total)));
  L.sort((a,b)=>(a.done/a.total)-(b.done/b.total)||String(a.school).localeCompare(b.school));
- $('list').innerHTML=L.length?L.map(x=>{const p=Math.round(x.done*100/x.total);return '<div class="s '+(x.done>=x.total?'full':x.done==0?'none':'')+'"><div class=r><b>'+esc(x.school)+'<span class=tag>'+esc(x.wing)+'</span><br><small style="color:#889;font-weight:400">EMIS '+esc(x.emis)+'</small></b><span>'+x.done+' / '+x.total+'</span></div><div class=bar><i style="width:'+p+'%"></i></div></div>';}).join(''):'<div class=s>Koi school nahi mila.</div>';}
+ $('list').innerHTML=L.length?L.map(x=>{const p=Math.round(x.done*100/x.total);return '<div class="s '+(x.done>=x.total?'full':x.done==0?'none':'')+(OPEN[x.emis]?' open':'')+'"><div class=hd onclick="tg(\''+esc(x.emis)+'\')"><div class=r><b>'+esc(x.school)+'<span class=tag>'+esc(x.wing)+'</span><br><small style="color:#889;font-weight:400">EMIS '+esc(x.emis)+'</small></b><span>'+x.done+' / '+x.total+' ▾</span></div><div class=bar><i style="width:'+p+'%"></i></div></div><div class=dt id="d'+esc(x.emis)+'">'+(OPEN[x.emis]?detail(x.emis):'')+'</div></div>';}).join(''):'<div class=s>Koi school nahi mila.</div>';}
+const OPEN={},DET={};
+function fid(u){const m=/\/d\/([^\/?]+)/.exec(u||'');return m?m[1]:'';}
+function detail(e){const d=DET[e];if(d==='loading')return '<div class=ld>Load ho raha hai...</div>';if(typeof d==='string')return '<div class=er>'+esc(d)+'</div>';if(!d)return '';
+ return d.map((r,i)=>{const s=r.sub;const id=s?fid(s.url):'';
+  return '<div class=cd><div class=r><b>'+(i+1)+'. '+esc(r.name)+'</b><span class="'+(s?'okc':'pnd')+'">'+(s?'✔ Data feed':'✘ Baqi')+'</span></div>'
+  +'<div class=kv>'+esc(r.desig)+' · '+esc(r.cat)+' · Stipend '+Number(r.stipend).toLocaleString()+'<br>'+esc(r.period)+'</div>'
+  +(s?'<div class=kv2><div><small>Cheque No</small><b>'+esc(s.checkNo)+'</b></div><div><small>Cheque Date</small><b>'+esc(String(s.date).slice(0,10))+'</b></div></div>'
+     +(id?'<a href="'+esc(s.url)+'" target=_blank><img class=th loading=lazy referrerpolicy="no-referrer" src="https://drive.google.com/thumbnail?id='+esc(id)+'&sz=w600" alt="Cheque photo"></a>':''):'')+'</div>';}).join('');}
+function tg(e){OPEN[e]=!OPEN[e];if(OPEN[e]&&!DET[e]||typeof DET[e]==='string'){DET[e]='loading';
+  fetch(API+'?emis='+encodeURIComponent(e)+'&_='+Date.now()).then(r=>r.json()).then(j=>{if(!j.ok)throw new Error(j.error);DET[e]=j.rows;upd(e);}).catch(x=>{DET[e]=x.message;upd(e);});}
+ upd(e);}
+function upd(e){const el=$('d'+e);if(!el)return;el.parentNode.classList.toggle('open',!!OPEN[e]);el.innerHTML=OPEN[e]?detail(e):'';}
 load();
 </script></body></html>
