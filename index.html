@@ -1,0 +1,35 @@
+<!doctype html><html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font-family:system-ui,sans-serif;background:#f3f5f9;margin:0;padding:16px;color:#1b2430}
+.w{max-width:980px;margin:auto}h1{font-size:20px}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px #0001}
+input{padding:9px;border:1px solid #bbb;border-radius:8px;font-size:15px}
+button,label.b{background:#1a6b4a;color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:14px;display:inline-block}
+button:disabled{opacity:.5}.ok{color:#1a6b4a;font-weight:600}.er{color:#b3261e}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid #e5e8ee;text-align:left;vertical-align:middle}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style></head><body><div class="w">
+<h1>STI Payment Portal — November 2026</h1>
+<div class="card row"><input id="emis" placeholder="EMIS Code likhen" inputmode="numeric"><button onclick="go()">Data dekhen</button><span id="msg"></span></div>
+<div id="out"></div></div>
+<script>
+const API='PASTE_APPS_SCRIPT_EXEC_URL_HERE';
+let rows=[];
+const $=id=>document.getElementById(id);
+function go(){const e=$('emis').value.trim();if(!e)return;$('msg').textContent='Load ho raha hai...';
+ fetch(API+'?emis='+encodeURIComponent(e)).then(r=>r.json()).then(j=>{if(!j.ok)throw new Error(j.error);rows=j.rows;$('msg').textContent='';draw();}).catch(x=>$('msg').innerHTML='<span class=er>'+x.message+'</span>');}
+function draw(){
+ if(!rows.length){$('out').innerHTML='<div class=card>Is EMIS ka koi STI nahi mila.</div>';return;}
+ let h='<div class=card><b>'+esc(rows[0].school)+'</b> ('+esc(rows[0].emis)+') — '+rows.length+' STI<div class=row style="margin-top:10px"><input id="cno" placeholder="Check Number"><input id="cdt" type="date"></div><small>Pehle check number aur date likhen, phir har STI ke aage check ki tasveer upload karen.</small></div><div class=card style="overflow:auto"><table><tr><th>#</th><th>Name</th><th>CNIC</th><th>Designation</th><th>Stipend</th><th>Check</th><th>Upload</th></tr>';
+ rows.forEach((r,i)=>{h+='<tr><td>'+(i+1)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.cnic)+'</td><td>'+esc(r.desig)+'</td><td>'+Number(r.stipend).toLocaleString()+'</td><td id="s'+i+'">'+st(r.sub)+'</td><td><label class=b>Upload<input type=file accept="image/*" hidden onchange="up('+i+',this.files[0])"></label></td></tr>';});
+ $('out').innerHTML=h+'</table></div>';}
+function st(s){return s?'<span class=ok>✔ '+esc(s.checkNo)+' / '+esc(String(s.date).slice(0,10))+'</span> <a href="'+s.url+'" target=_blank>tasveer</a>':'—';}
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function up(i,f){if(!f)return;const n=$('cno').value.trim(),d=$('cdt').value;
+ if(!n||!d){alert('Pehle check number aur date likhen');return;}
+ $('s'+i).textContent='Upload ho raha hai...';
+ const img=new Image();img.onload=()=>{const m=1400,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const b=c.toDataURL('image/jpeg',.8).split(',')[1];
+  fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({sr:rows[i].sr,emis:rows[i].emis,checkNo:n,date:d,img:b})}).then(r=>r.json()).then(j=>{if(!j.ok)throw new Error(j.error);rows[i].sub=j.sub;$('s'+i).innerHTML=st(j.sub);}).catch(x=>$('s'+i).innerHTML='<span class=er>'+esc(x.message)+'</span>');};
+ img.src=URL.createObjectURL(f);}
+</script></body></html>
